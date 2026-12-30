@@ -56,6 +56,12 @@ public class OfflineTest{
   ListenCache low=new ListenCache(path.resolve("low").toFile(),()->ListenCache.RESERVE);boolean spaceDenied=false;try{low.begin(low.ticket(trackId),trackId,src,cacheTag,bytes,first,blocks);}catch(IOException e){spaceDenied=true;}c(spaceDenied&&low.count()==0&&full.complete(fullId,src,cacheTag)!=null,"low storage refuses new data without eviction");
   c(!ListenCache.fits(ListenCache.RESERVE,1)&&ListenCache.fits(ListenCache.RESERVE+1,1),"reserve arithmetic");
   full.clearAll();temp.worker.shutdownNow();full.worker.shutdownNow();low.worker.shutdownNow();
+  c(CredentialPolicy.reuse("https://example.invalid/music/","test","https://example.invalid/music/","test"),"same address and account reuse saved password");
+  c(CredentialPolicy.reuse(" https://example.invalid/music/ "," test ","https://example.invalid/music/","test"),"ignore only surrounding typed whitespace");
+  c(!CredentialPolicy.reuse("https://other.invalid/music/","test","https://example.invalid/music/","test"),"different host cannot reuse secret");
+  c(!CredentialPolicy.reuse("https://example.invalid/other/","test","https://example.invalid/music/","test"),"different directory cannot reuse secret");
+  c(!CredentialPolicy.reuse("https://example.invalid/music/","other","https://example.invalid/music/","test"),"changed account requires password");
+  c(!CredentialPolicy.reuse("","","",""),"missing saved connection cannot reuse");
   System.out.println(checks+" offline tests passed");
  }
 }
