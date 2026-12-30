@@ -3,7 +3,7 @@
 给旧 Android 手机做的本地音乐和云盘播放器。界面和页间一致，使用自己的音频文件，不需要在线曲库账号。
 
 - Android 8.0 及以上
-- [下载 1.0.13 APK](https://github.com/entern1t1/SoundSpace/releases/tag/v1.0.13)
+- [下载 1.0.14 APK](https://github.com/entern1t1/SoundSpace/releases/tag/v1.0.14)
 - 本地文件、文件夹与 HTTPS WebDAV
 
 ## WebDAV 登录保存（1.0.11）
@@ -25,6 +25,15 @@
 ## 本地与云端去重（1.0.13）
 
 本地和云端同首歌曲合并显示；有本地来源优先播放本地，收藏、历史及原文件保持，不需要手动删除重复项。
+
+
+## 沉浸歌词与关于页（1.0.14）
+
+沉浸歌词页重新布局，当前行突出、翻译柔和、控制栏独立。关于页提供作者 GitHub、版本、项目、更新和许可证。换用圆润 A 新图标。
+
+| 沉浸歌词 | 关于曲间 |
+| --- | --- |
+| <img src="docs/v114-lyrics.png" width="280" alt="沉浸歌词" /> | <img src="docs/v114-about.png" width="280" alt="关于曲间" /> |
 
 
 ## 界面
