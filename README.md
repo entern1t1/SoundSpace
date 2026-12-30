@@ -3,7 +3,7 @@
 给旧 Android 手机做的本地音乐和云盘播放器。界面和页间一致，使用自己的音频文件，不需要在线曲库账号。
 
 - Android 8.0 及以上
-- [下载 1.0.11 APK](https://github.com/entern1t1/SoundSpace/releases/tag/v1.0.11)
+- [下载 1.0.12 APK](https://github.com/entern1t1/SoundSpace/releases/tag/v1.0.12)
 - 本地文件、文件夹与 HTTPS WebDAV
 
 ## WebDAV 登录保存（1.0.11）
@@ -11,6 +11,15 @@
 验证通过后加密保存 WebDAV 账号密码；重启自动恢复。同一地址与账号留空复用，修改时需重新输入。离线或同步失败不清除密码。
 
 <img src="docs/v111-login.png" width="280" alt="测试界面" />
+
+
+## 云库管理合并（1.0.12）
+
+曲间 1.0.12 合并独立手机版云库：曲库顶部 → 云库管理。共用 WebDAV 登录，可一键下载到曲间、导出原文件及附件、浏览/分类上传本地歌曲与附件。保留 Windows 云库独立客户端及历史版本。
+
+| 管理入口 | 离线下载 | 原文件导出 |
+| --- | --- | --- |
+| <img src="docs/v112-cloud.png" width="220" alt="云库管理" /> | <img src="docs/v112-cache.png" width="220" alt="离线下载" /> | <img src="docs/v112-export.png" width="220" alt="导出" /> |
 
 
 ## 界面
@@ -25,7 +34,7 @@
 | --- | --- |
 | <img src="docs/playing.png" width="280" alt="播放页" /> | <img src="docs/lyrics.png" width="280" alt="沉浸歌词" /> |
 
-### 1.0.11 实际运行截图
+### 1.0.10 实际运行截图
 
 | 下载顺序 | 全曲库播放队列 |
 | --- | --- |
