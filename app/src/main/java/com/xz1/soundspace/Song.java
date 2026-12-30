@@ -47,7 +47,9 @@ final class Song {
  static String hash(String s){try{byte[] d=MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8));StringBuilder b=new StringBuilder();for(byte x:d)b.append(String.format(Locale.ROOT,"%02x",x&255));return b.toString();}catch(Exception e){throw new IllegalStateException(e);}}
  JSONObject json()throws JSONException{return new JSONObject().put("namingVersion",2).put("id",id).put("source",source).put("name",name).put("title",title).put("artist",artist).put("album",album).put("cover",cover).put("lyric",lyric).put("translation",translation).put("etag",etag).put("cloud",cloud).put("favorite",favorite).put("keepNumber",keepNumber).put("last",last).put("plays",plays).put("duration",duration);}
  static Song read(JSONObject j)throws JSONException{Song s=new Song(j.getString("source"),j.getString("name"),j.optBoolean("cloud"));s.title=j.optString("title",s.title);s.artist=j.optString("artist",s.artist);s.album=j.optString("album",s.album);s.cover=j.optString("cover");s.lyric=j.optString("lyric");s.translation=j.optString("translation");String saved=j.optString("id");if(saved.matches("[0-9a-f]{64}"))s.id=saved;s.etag=j.optString("etag");s.favorite=j.optBoolean("favorite");s.keepNumber=j.optBoolean("keepNumber");s.last=j.optLong("last");s.plays=j.optInt("plays");s.duration=j.optLong("duration");if(j.optInt("namingVersion",1)<2)repair(s);return s;}
- static boolean lyric(String n){return n!=null&&n.toLowerCase(Locale.ROOT).matches(".*\\.(lrc|txt)$");}
+ static boolean lyric(String n){return n!=null&&n.toLowerCase(Locale.ROOT).matches(".*\\.(lrc|txt|yrc)$");}
+ static boolean yrc(String n){return n!=null&&n.toLowerCase(Locale.ROOT).endsWith(".yrc");}
+ static boolean preferLyric(String candidate,String current){return lyric(candidate)&&(current==null||current.isEmpty()||yrc(candidate)&&!yrc(current));}
  static boolean image(String n){return n!=null&&n.toLowerCase(Locale.ROOT).matches(".*\\.(jpg|jpeg|png|webp|bmp)$");}
  static boolean sameStem(String a,String b){return MusicMeta.base(a).equalsIgnoreCase(MusicMeta.base(b));}
 }
