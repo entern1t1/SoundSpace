@@ -3,7 +3,7 @@
 给旧 Android 手机做的本地音乐和云盘播放器。界面和页间一致，使用自己的音频文件，不需要在线曲库账号。
 
 - Android 8.0 及以上
-- [下载 1.0.12 APK](https://github.com/entern1t1/SoundSpace/releases/tag/v1.0.12)
+- [下载 1.0.13 APK](https://github.com/entern1t1/SoundSpace/releases/tag/v1.0.13)
 - 本地文件、文件夹与 HTTPS WebDAV
 
 ## WebDAV 登录保存（1.0.11）
@@ -20,6 +20,11 @@
 | 管理入口 | 离线下载 | 原文件导出 |
 | --- | --- | --- |
 | <img src="docs/v112-cloud.png" width="220" alt="云库管理" /> | <img src="docs/v112-cache.png" width="220" alt="离线下载" /> | <img src="docs/v112-export.png" width="220" alt="导出" /> |
+
+
+## 本地与云端去重（1.0.13）
+
+本地和云端同首歌曲合并显示；有本地来源优先播放本地，收藏、历史及原文件保持，不需要手动删除重复项。
 
 
 ## 界面

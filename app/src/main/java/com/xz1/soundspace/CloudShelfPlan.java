@@ -4,7 +4,7 @@ import java.util.*;
 final class CloudShelfPlan {
  static final class Track{
   final BatchPlan.Entry audio;final Song song;final List<BatchPlan.Entry> extras;
-  Track(BatchPlan.Entry e,List<BatchPlan.Entry> attachments){audio=e;extras=attachments;song=new Song(e.url,e.name,true);String[] p=e.parts.toArray(new String[0]);if(p.length>1&&!Song.unknown(p[0])&&!Song.eq(p[0],song.title))song.artist=p[0];if(p.length>2&&!Song.unknown(p[p.length-2]))song.album=p[p.length-2];song.etag=e.etag==null?"":e.etag;
+  Track(BatchPlan.Entry e,List<BatchPlan.Entry> attachments){audio=e;extras=attachments;song=new Song(e.url,e.name,true);String[] p=e.parts.toArray(new String[0]);if(p.length>1&&!Song.unknown(p[0])&&!Song.eq(p[0],song.title))song.artist=p[0];if(p.length>2&&!Song.unknown(p[p.length-2]))song.album=p[p.length-2];song.etag=e.etag==null?"":e.etag;song.bytes=e.size;
    for(BatchPlan.Entry a:extras){if(a.name.toLowerCase(Locale.ROOT).endsWith(".tlyric.lrc"))song.translation=a.url;else if(Song.preferLyric(a.name,song.lyric))song.lyric=a.url;else if(Song.image(a.name)&&(song.cover.isEmpty()||Song.sameStem(a.name,e.name)))song.cover=a.url;}
   }
  }

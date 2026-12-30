@@ -14,6 +14,7 @@ final class PlaylistBook {
  boolean rename(String id,String name){ListItem p=find(id);String clean=clean(name);if(p==null||clean.isEmpty())return false;p.name=clean;return true;}
  void delete(String id){lists.remove(id);}
  int add(String id,Collection<String> tracks){ListItem p=find(id);if(p==null)return 0;int n=0;for(String t:tracks)if(valid(t)&&!p.tracks.contains(t)){p.tracks.add(t);n++;}return n;}
+ boolean remap(java.util.function.Function<String,String> resolve){boolean changed=false;for(ListItem p:lists.values()){List<String> next=DualSourceIndex.remap(p.tracks,resolve);if(!next.equals(p.tracks)){p.tracks.clear();p.tracks.addAll(next);changed=true;}}return changed;}
  void remove(String id,String track){ListItem p=find(id);if(p!=null)p.tracks.remove(track);}
  boolean move(String id,int from,int to){ListItem p=find(id);if(p==null||from<0||to<0||from>=p.tracks.size()||to>=p.tracks.size()||from==to)return false;p.tracks.add(to,p.tracks.remove(from));return true;}
  static String clean(String x){if(x==null)return "";x=x.trim().replace('\r',' ').replace('\n',' ');return x.length()>60?x.substring(0,60):x;}
