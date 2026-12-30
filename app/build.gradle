@@ -1,0 +1,13 @@
+plugins { id 'com.android.application' }
+android {
+ namespace 'com.xz1.soundspace'
+ compileSdk 35
+ defaultConfig { applicationId 'com.xz1.soundspace'; minSdk 26; targetSdk 34; versionCode 9; versionName '1.0.8' }
+ compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies {
+ implementation 'androidx.recyclerview:recyclerview:1.3.2'
+ implementation 'com.google.android.material:material:1.12.0'
+ implementation 'androidx.appcompat:appcompat:1.7.0'
+ implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+}

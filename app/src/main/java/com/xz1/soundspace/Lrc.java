@@ -1,0 +1,14 @@
+package com.xz1.soundspace;
+import java.util.*;import java.util.regex.*;import java.nio.charset.*;
+final class Lrc {
+ static final class Line{long ms;String text;Line(long m,String t){ms=m;text=t;}}
+ static ArrayList<Line> parse(byte[] bytes){String text;if(bytes.length>=2&&(bytes[0]&255)==255&&(bytes[1]&255)==254)text=new String(bytes,StandardCharsets.UTF_16LE);else if(bytes.length>=2&&(bytes[0]&255)==254&&(bytes[1]&255)==255)text=new String(bytes,StandardCharsets.UTF_16BE);else try{text=StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).decode(java.nio.ByteBuffer.wrap(bytes)).toString();}catch(Exception e){text=new String(bytes,Charset.forName("GB18030"));}
+  ArrayList<Line> timed=new ArrayList<>(),raw=new ArrayList<>();Pattern p=Pattern.compile("\\[(\\d{1,3}):(\\d{2})(?:[.:](\\d{1,3}))?\\]");Matcher offset=Pattern.compile("(?i)\\[offset:\\s*([+-]?\\d{1,7})\\s*\\]").matcher(text);long shift=offset.find()?Long.parseLong(offset.group(1)):0;
+  for(String l:text.replace("\uFEFF","").split("\\r?\\n")){Matcher m=p.matcher(l);ArrayList<Long> stamps=new ArrayList<>();int end=0;while(m.find()){String f=m.group(3);long ms=(Long.parseLong(m.group(1))*60+Long.parseLong(m.group(2)))*1000+(f==null?0:Long.parseLong((f+"000").substring(0,3)));stamps.add(Math.max(0,ms+shift));end=m.end();}if(!stamps.isEmpty()){String s=l.substring(end).trim();for(long stamp:stamps)timed.add(new Line(stamp,s));}else if(!l.trim().isEmpty()&&!l.matches("^\\[[a-zA-Z]+:.*\\]$"))raw.add(new Line(-1,l));}
+  timed.sort(Comparator.comparingLong(x->x.ms));if(timed.isEmpty())return raw;ArrayList<Line> merged=new ArrayList<>();for(Line l:timed){if(!merged.isEmpty()&&merged.get(merged.size()-1).ms==l.ms){Line prev=merged.get(merged.size()-1);if(!prev.text.equals(l.text)&&!l.text.isEmpty())prev.text=prev.text.isEmpty()?l.text:prev.text+"\n"+l.text;}else merged.add(l);}return merged;
+ }
+ static ArrayList<Line> withTranslation(ArrayList<Line> source,ArrayList<Line> translation){if(source.isEmpty())return translation;if(translation.isEmpty()||source.get(0).ms<0||translation.get(0).ms<0)return source;
+  for(Line t:translation){int i=activeIndex(source,t.ms);int nearest=i;if(i+1<source.size()&&(i<0||Math.abs(source.get(i+1).ms-t.ms)<Math.abs(source.get(i).ms-t.ms)))nearest=i+1;if(nearest>=0&&Math.abs(source.get(nearest).ms-t.ms)<=250&&!t.text.isEmpty()){Line original=source.get(nearest);if(!Arrays.asList(original.text.split("\\n")).contains(t.text))original.text=original.text+"\n"+t.text;}}return source;}
+ static int activeIndex(List<Line> lines,long pos){if(lines.isEmpty()||lines.get(0).ms<0)return -1;int lo=0,hi=lines.size()-1;while(lo<=hi){int mid=(lo+hi)>>>1;if(lines.get(mid).ms<=pos)lo=mid+1;else hi=mid-1;}return hi;}
+ static int index(List<Line> lines,long pos){return activeIndex(lines,pos);}
+}
