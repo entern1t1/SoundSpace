@@ -3,7 +3,7 @@
 给旧 Android 手机做的本地音乐和云盘播放器。界面和页间一致，使用自己的音频文件，不需要在线曲库账号。
 
 - Android 8.0 及以上
-- [下载 1.0.14 APK](https://github.com/entern1t1/SoundSpace/releases/tag/v1.0.14)
+- [下载 1.0.15 APK](https://github.com/entern1t1/SoundSpace/releases/tag/v1.0.15)
 - 本地文件、文件夹与 HTTPS WebDAV
 
 ## WebDAV 登录保存（1.0.11）
@@ -34,6 +34,17 @@
 | 沉浸歌词 | 关于曲间 |
 | --- | --- |
 | <img src="docs/v114-lyrics.png" width="280" alt="沉浸歌词" /> | <img src="docs/v114-about.png" width="280" alt="关于曲间" /> |
+
+
+## 小屏歌词适配（1.0.15）
+
+白底蓝色音符图标；小屏沉浸歌词根据有效宽高、字体大小与双语实际行高自适应，优先显示当前完整歌词块。
+
+| 360dp 长双语 | 320dp 大字体 |
+| --- | --- |
+| <img src="docs/v115-360dp.png" width="280" alt="360dp" /> | <img src="docs/v115-320dp.png" width="280" alt="320dp" /> |
+
+![横屏长双语](docs/v115-landscape.png)
 
 
 ## 界面
