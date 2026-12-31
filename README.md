@@ -3,8 +3,16 @@
 曲间是一款为 Sony Xperia XZ1 等老款 Android 手机和小屏设备制作的轻量音乐播放器。以 XZ1 的 16:9 屏幕和日常性能为重点适配目标，界面与页间保持一致，注重低占用和离线体验。使用自己的音频文件，不需要在线曲库账号。
 
 - Android 8.0 及以上
-- [下载 1.0.15 APK](https://github.com/entern1t1/SoundSpace/releases/tag/v1.0.15)
+- [下载 1.0.16 APK](https://github.com/entern1t1/SoundSpace/releases/tag/v1.0.16)
 - 本地文件、文件夹与 HTTPS WebDAV
+
+## USB 输出识别与诊断（1.0.16）
+
+设置 → 音频输出可实时查看系统登记的 USB 耳机、普通有线耳机等实际设备；插拔会触发刷新，也可手动刷新。如果 Type-C 耳机在其他播放器正常出声而未被登记为 USB DAC，请使用「普通系统输出（跟随系统）」并查看下方设备诊断。Android 14+ 也不代表所有 ROM 或 DAC 都支持 bit-perfect。只有系统报告可用格式且完整本地整数 PCM WAV 参数匹配时，才允许开启 USB 无混音实验路径；普通 FLAC/MP3 或云端播放不受此限制。
+
+| 输出设置 | 未发现 USB 音频时的提示 |
+| --- | --- |
+| <img src="docs/v116-usb-status.png" width="280" alt="音频输出实测界面" /> | <img src="docs/v116-usb-blocked.png" width="280" alt="无 USB 时拒绝保存无混音设置" /> |
 
 ## WebDAV 登录保存（1.0.11）
 

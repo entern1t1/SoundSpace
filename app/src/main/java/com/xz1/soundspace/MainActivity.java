@@ -5,12 +5,12 @@ import java.io.*;import java.util.*;import java.util.concurrent.*;import java.te
 public class MainActivity extends AppCompatActivity{
  LibraryStore store;PlaylistBook playlists;DavClient dav;PlayService player;boolean bound,busy,dark,closing,credentialsNeedsRepair;final ExecutorService work=Executors.newSingleThreadExecutor(),covers=Executors.newFixedThreadPool(2);final HashSet<String> requested=new HashSet<>();final Handler h=new Handler(Looper.getMainLooper());
  int ink,muted,paper,surface,accent,selectedBlue,cardColor;FrameLayout shell,host;LinearLayout root,tools,mini;TextView heading,status,miniTitle,miniBy,miniToggle;ImageView miniArt;LinearProgressIndicator progress;Nav nav;final CloudShelf cloudShelf=new CloudShelf(this);SongAdapter cacheAdapter;long cacheRevision=-1;LinearLayout floating;TextView plus;GlassSurface navGlass,plusGlass;boolean miniShown;int tab=0,filter=0;String group="",query="";final LinearLayout[] panels=new LinearLayout[4];final boolean[] dirty={true,true,true,true};final String[] titles={"曲间","曲库","统计","设置"};final String[] filters={"歌曲","歌手","专辑","收藏","离线","歌单"};final int PICK=31,TREE=32,AVATAR=33;
- Dialog now; LinearLayout nowRoot;CoverColors.Palette nowPalette;final ArrayList<TextView> nowAccents=new ArrayList<>();TextView outputLabel;String tintRead=""; ImmersiveLyrics immersive;TextView playTitle,playArtist,timeText,playToggle,favButton,loopButton,shuffleButton,lyricText,sleepLabel;ImageView playArt;SeekBar seek;boolean seekTouch,showLyrics;String lyricRead="",artRead="",miniRead="";ArrayList<Lrc.Line> lines=new ArrayList<>();Bitmap avatar;
+ Dialog now,audioDialog; TextView outputStatusView; LinearLayout nowRoot;CoverColors.Palette nowPalette;final ArrayList<TextView> nowAccents=new ArrayList<>();TextView outputLabel;String tintRead=""; ImmersiveLyrics immersive;TextView playTitle,playArtist,timeText,playToggle,favButton,loopButton,shuffleButton,lyricText,sleepLabel;ImageView playArt;SeekBar seek;boolean seekTouch,showLyrics;String lyricRead="",artRead="",miniRead="";ArrayList<Lrc.Line> lines=new ArrayList<>();Bitmap avatar;
  final ServiceConnection connection=new ServiceConnection(){public void onServiceConnected(ComponentName c,IBinder b){player=((PlayService.LocalBinder)b).service();player.updateStore(store,dav);updateMini();}public void onServiceDisconnected(ComponentName c){player=null;}};
  int dp(float x){return Math.round(x*getResources().getDisplayMetrics().density);}
  @Override public void onCreate(Bundle b){getDelegate().setLocalNightMode(getSharedPreferences("appearance",0).getInt("mode",AppCompatDelegate.MODE_NIGHT_YES));super.onCreate(b);store=new LibraryStore(this);playlists=PlaylistBook.decode(getSharedPreferences("playlists",0).getString("book",""));remapLists();try{dav=CredentialsStore.load(this);}catch(Exception ignored){credentialsNeedsRepair=CredentialsStore.configured(this);}avatar=BitmapFactory.decodeFile(new File(getFilesDir(),"avatar.jpg").getPath());build();switchTab(0);bound=bindService(new Intent(this,PlayService.class),connection,BIND_AUTO_CREATE);h.post(tick);covers.execute(()->{store.verifyLocalSources();h.post(()->{if(!closing){remapLists();if(!busy)refresh();if(player!=null)player.updateStore(store,dav);}});});if(dav!=null&&store.all().isEmpty())sync();}
- @Override protected void onDestroy(){closing=true;cloudShelf.cancel();if(immersive!=null)immersive.dismiss();h.removeCallbacksAndMessages(null);if(bound)unbindService(connection);work.shutdownNow();covers.shutdownNow();super.onDestroy();}
- final Runnable tick=new Runnable(){public void run(){updateMini();refreshPlaying();updateCacheUI();if(!closing)h.postDelayed(this,450);}};
+ @Override protected void onDestroy(){closing=true;if(audioDialog!=null)audioDialog.dismiss();cloudShelf.cancel();if(immersive!=null)immersive.dismiss();h.removeCallbacksAndMessages(null);if(bound)unbindService(connection);work.shutdownNow();covers.shutdownNow();super.onDestroy();}
+ final Runnable tick=new Runnable(){public void run(){updateMini();refreshPlaying();updateCacheUI();updateOutputStatusView();if(!closing)h.postDelayed(this,450);}};
  TextView label(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);return t;}
  TextView bold(String s,int size,int color){TextView t=label(s,size,color);t.setTypeface(null,1);return t;}
  LinearLayout vertical(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);return l;}
@@ -148,8 +148,73 @@ public class MainActivity extends AppCompatActivity{
  void collectTint(View v){if(v instanceof TextView&&((TextView)v).getCurrentTextColor()==accent)nowAccents.add((TextView)v);if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++)collectTint(g.getChildAt(i));}}
  void applyPlayerTint(CoverColors.Palette p){if(nowRoot==null||now==null)return;nowPalette=p;if(p==null){nowRoot.setBackgroundColor(paper);playTitle.setTextColor(ink);playArtist.setTextColor(muted);timeText.setTextColor(muted);for(TextView t:nowAccents)t.setTextColor(accent);playToggle.setBackground(shape(selectedBlue,40));playToggle.setTextColor(0xfff4f6ff);seek.setProgressTintList(android.content.res.ColorStateList.valueOf(accent));seek.setThumbTintList(android.content.res.ColorStateList.valueOf(accent));seek.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(surface));now.getWindow().setStatusBarColor(paper);now.getWindow().setNavigationBarColor(paper);return;}nowRoot.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{p.top,p.bottom}));playTitle.setTextColor(p.primary);playArtist.setTextColor(p.secondary);timeText.setTextColor(p.secondary);for(TextView t:nowAccents)t.setTextColor(p.accent);playToggle.setBackground(shape(p.button,40));playToggle.setTextColor(p.onButton);seek.setProgressTintList(android.content.res.ColorStateList.valueOf(p.accent));seek.setThumbTintList(android.content.res.ColorStateList.valueOf(p.accent));seek.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(p.track));now.getWindow().setStatusBarColor(p.top);now.getWindow().setNavigationBarColor(p.bottom);int flags=now.getWindow().getDecorView().getSystemUiVisibility();int light=View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;now.getWindow().getDecorView().setSystemUiVisibility(dark?flags&~light:flags|light);}
  void updatePlayerTint(Song s){boolean enable=getSharedPreferences("playback",0).getBoolean("coverTint",true);File f=store.picture(s);String key=s.id+":"+f.lastModified()+":"+f.length()+":"+enable+":"+dark;if(key.equals(tintRead))return;tintRead=key;applyPlayerTint(null);if(!enable||!f.isFile())return;final boolean night=dark;covers.execute(()->{Bitmap b=null;try{BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;BitmapFactory.decodeFile(f.getPath(),o);o.inSampleSize=1;while(Math.max(o.outWidth,o.outHeight)/o.inSampleSize>64)o.inSampleSize*=2;o.inJustDecodeBounds=false;b=BitmapFactory.decodeFile(f.getPath(),o);if(b==null)return;int[] px=new int[b.getWidth()*b.getHeight()];b.getPixels(px,0,b.getWidth(),0,0,b.getWidth(),b.getHeight());CoverColors.Palette p=CoverColors.palette(CoverColors.extract(px),night);runOnUiThread(()->{if(!closing&&now!=null&&key.equals(tintRead))applyPlayerTint(p);});}catch(Exception ignored){}finally{if(b!=null)b.recycle();}});}
- void outputDialog(){android.content.SharedPreferences prefs=getSharedPreferences("playback",0);int engine=OutputMode.engine(prefs.getInt("engine",0)),route=OutputMode.route(prefs.getInt("route",0));android.media.AudioManager am=(android.media.AudioManager)getSystemService(AUDIO_SERVICE);String cap=OutputMode.capabilities(am);LinearLayout v=vertical();v.setPadding(dp(18),dp(6),dp(18),dp(8));TextView info=label((player==null?"尚未播放":player.outputStatus())+"\n"+cap+"\n\nAudioTrack 仅播放本地/完整缓存的整数 PCM WAV，其余自动使用系统播放器。USB 无混音是 Android 14+ 系统能力，不等于低版本自定义 USB 独占驱动。",13,muted);v.addView(info);new MaterialAlertDialogBuilder(this).setTitle("音频输出").setView(v).setItems(new String[]{"输出引擎 · "+OutputMode.engineName(engine),"输出设备 · "+OutputMode.routeName(engine==OutputMode.USB_PERFECT?OutputMode.USB:route)},(dialog,index)->{if(index==0){new MaterialAlertDialogBuilder(this).setTitle("输出引擎").setSingleChoiceItems(OutputMode.ENGINES,engine,(d,x)->{if(x==OutputMode.USB_PERFECT&&(Build.VERSION.SDK_INT<34||OutputMode.device(am,OutputMode.USB)==null)){message("当前设备无可用 USB 无混音路径。Android 14+ 及支持 bit-perfect 的 DAC 才可试用；旧系统请使用 USB DAC 系统路由。");d.dismiss();return;}d.dismiss();changeOutput(x,route);}).setNegativeButton("取消",null).show();}else{if(engine==OutputMode.USB_PERFECT){message("USB 无混音模式固定使用 USB DAC；请先切换输出引擎。");return;}new MaterialAlertDialogBuilder(this).setTitle("输出设备").setSingleChoiceItems(OutputMode.ROUTES,route,(d,x)->{d.dismiss();if(x!=OutputMode.AUTO&&OutputMode.device(am,x)==null){message("未连接该输出设备，连接后再选择。");return;}changeOutput(engine,x);}).setNegativeButton("取消",null).show();}}).setNegativeButton("关闭",null).show();}
- void changeOutput(int engine,int route){if(player!=null)player.configureOutput(engine,route);else getSharedPreferences("playback",0).edit().putInt("engine",engine).putInt("route",engine==OutputMode.USB_PERFECT?OutputMode.USB:route).apply();refreshPlaying();if(tab==3)refresh();}
+ void outputDialog(){
+  if(audioDialog!=null&&audioDialog.isShowing())audioDialog.dismiss();
+  final android.media.AudioManager am=(android.media.AudioManager)getSystemService(AUDIO_SERVICE);
+  final ScrollView sc=new ScrollView(this);LinearLayout v=vertical();v.setPadding(dp(20),dp(6),dp(20),dp(8));sc.addView(v);
+  TextView current=bold("",14,ink);outputStatusView=current;v.addView(current);
+  TextView capabilityView=label("",13,muted);capabilityView.setPadding(0,dp(7),0,dp(7));v.addView(capabilityView);
+  TextView deviceInfo=label("",13,muted);deviceInfo.setPadding(0,dp(10),0,dp(8));
+  TextView engineChoice=action("",()->{if(audioDialog!=null)audioDialog.dismiss();chooseOutputEngine(am);});
+  TextView routeChoice=action("",()->{if(audioDialog!=null)audioDialog.dismiss();chooseOutputRoute(am);});
+  v.addView(engineChoice);v.addView(routeChoice);
+  final Runnable refresh=()->{
+   if(closing||audioDialog==null||!audioDialog.isShowing()||outputStatusView!=current)return;
+   android.content.SharedPreferences prefs=getSharedPreferences("playback",0);
+   int engine=OutputMode.engine(prefs.getInt("engine",0)),route=OutputMode.route(prefs.getInt("route",0));
+   OutputMode.Snapshot shot=OutputMode.snapshot(this,am);
+   updateOutputStatusView();
+   capabilityView.setText(shot.capability());
+   StringBuilder b=new StringBuilder("Android ").append(Build.VERSION.RELEASE).append("（API ").append(Build.VERSION.SDK_INT).append("）");
+   b.append("\n\n当前系统登记的音频输出：");
+   if(shot.lines.isEmpty())b.append("\n· 未报告设备");else for(String line:shot.lines)b.append("\n· ").append(line);
+   b.append("\n\nUSB 总线：").append(!shot.hostRead?"不可查询":shot.rawAudio?"已发现数字音频接口":"未发现数字音频接口");
+   String hint=shot.hint();if(!hint.isEmpty())b.append("\n").append(hint);
+   if(!UsbRoutePolicy.explicitMediaPlayerRoute(Build.VERSION.SDK_INT))b.append("\nAndroid 8/8.1 的系统播放器无法由软件指定设备，请选「跟随系统」正常播放。");
+   b.append("\n\nUSB 无混音仅限 Android 14+、ROM/DAC 支持及原参数匹配的完整本地整数 PCM WAV；FLAC、MP3 和云端流式播放走普通输出。");
+   deviceInfo.setText(b.toString());
+   engineChoice.setText("输出引擎 · "+OutputMode.engineName(engine));routeChoice.setText("输出设备 · "+OutputMode.routeName(engine==OutputMode.USB_PERFECT?OutputMode.USB:route));
+  };
+  v.addView(action("普通系统输出（跟随系统）",()->{if(audioDialog!=null)audioDialog.dismiss();changeOutput(OutputMode.SYSTEM,OutputMode.AUTO);}));
+  v.addView(action("刷新设备",refresh));v.addView(deviceInfo);
+  final androidx.appcompat.app.AlertDialog dlg=new MaterialAlertDialogBuilder(this).setTitle("音频输出").setView(sc).setNegativeButton("关闭",null).create();audioDialog=dlg;
+  final android.media.AudioDeviceCallback cb=new android.media.AudioDeviceCallback(){
+   @Override public void onAudioDevicesAdded(android.media.AudioDeviceInfo[] added){refresh.run();}
+   @Override public void onAudioDevicesRemoved(android.media.AudioDeviceInfo[] removed){refresh.run();}
+  };
+  final BroadcastReceiver usbEvents=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent i){h.removeCallbacks(refresh);h.postDelayed(refresh,250);}};
+  final boolean[] registered={false,false};
+  dlg.setOnDismissListener(d->{h.removeCallbacks(refresh);if(registered[0])try{am.unregisterAudioDeviceCallback(cb);}catch(Exception ignored){}if(registered[1])try{unregisterReceiver(usbEvents);}catch(Exception ignored){}if(audioDialog==dlg){audioDialog=null;outputStatusView=null;}});
+  dlg.show();refresh.run();
+  try{if(am!=null){am.registerAudioDeviceCallback(cb,h);registered[0]=true;}}catch(Exception ignored){}
+  try{IntentFilter f=new IntentFilter(android.hardware.usb.UsbManager.ACTION_USB_DEVICE_DETACHED);f.addAction(android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED);if(Build.VERSION.SDK_INT>=33)registerReceiver(usbEvents,f,Context.RECEIVER_NOT_EXPORTED);else registerReceiver(usbEvents,f);registered[1]=true;}catch(Exception ignored){}
+ }
+ void updateOutputStatusView(){if(outputStatusView!=null){String value=player==null?"尚未播放（实际路由需播放时确认）":player.playing?"播放输出："+player.outputStatus():"未播放 · 当前设置："+player.outputStatus();if(!value.contentEquals(outputStatusView.getText()))outputStatusView.setText(value);}}
+ boolean localWavCandidate(){return player!=null&&player.current!=null&&player.current.name.toLowerCase(Locale.ROOT).endsWith(".wav")&&store.local(player.current);}
+ void chooseOutputEngine(android.media.AudioManager am){
+  android.content.SharedPreferences prefs=getSharedPreferences("playback",0);int engine=OutputMode.engine(prefs.getInt("engine",0)),route=OutputMode.route(prefs.getInt("route",0));
+  OutputMode.Snapshot shot=OutputMode.snapshot(this,am);
+  String[] choices=OutputMode.ENGINES.clone();if(!UsbRoutePolicy.exclusiveAllowed(shot.state()))choices[OutputMode.USB_PERFECT]+=" · 当前不可用";
+  new MaterialAlertDialogBuilder(this).setTitle("输出引擎").setSingleChoiceItems(choices,engine,(d,x)->{
+   d.dismiss();
+   if(x==OutputMode.USB_PERFECT){String reason=UsbRoutePolicy.exclusiveBlock(OutputMode.snapshot(this,am).state(),player!=null&&player.current!=null,localWavCandidate());if(!reason.isEmpty()){message(reason);return;}}
+   // Only follow Android routing automatically when the user explicitly selects the system engine on an old SDK.
+   if(x==OutputMode.SYSTEM&&!UsbRoutePolicy.explicitMediaPlayerRoute(Build.VERSION.SDK_INT)&&route!=OutputMode.AUTO){message("Android 8/8.1 系统播放器无法指定设备，已为本次选择使用「跟随系统」。");changeOutput(x,OutputMode.AUTO);return;}
+   changeOutput(x,route);
+  }).setNegativeButton("取消",null).show();
+ }
+ void chooseOutputRoute(android.media.AudioManager am){
+  android.content.SharedPreferences prefs=getSharedPreferences("playback",0);int engine=OutputMode.engine(prefs.getInt("engine",0)),route=OutputMode.route(prefs.getInt("route",0));
+  if(engine==OutputMode.USB_PERFECT){message("USB 无混音模式固定使用 USB 数字音频设备；请先切换输出引擎。");return;}
+  String[] choices=OutputMode.ROUTES.clone();for(int r=1;r<choices.length;r++)if(OutputMode.device(am,r)==null)choices[r]+=" · 未识别";
+  new MaterialAlertDialogBuilder(this).setTitle("输出设备").setSingleChoiceItems(choices,route,(d,x)->{
+   d.dismiss();
+   if(x!=OutputMode.AUTO&&OutputMode.device(am,x)==null){message(x==OutputMode.USB?OutputMode.snapshot(this,am).capability()+"。耳机若能在其他播放器出声，请先选跟随系统。":"系统未识别该输出设备，请连接并刷新。");return;}
+   if(x!=OutputMode.AUTO&&engine==OutputMode.SYSTEM&&!UsbRoutePolicy.explicitMediaPlayerRoute(Build.VERSION.SDK_INT)){message("Android 8/8.1 系统播放器不支持指定设备，请选择跟随系统。");return;}
+   changeOutput(engine,x);
+  }).setNegativeButton("取消",null).show();
+ }
+ void changeOutput(int engine,int route){if(engine==OutputMode.USB_PERFECT&&OutputMode.perfectDevice((android.media.AudioManager)getSystemService(AUDIO_SERVICE))==null){message("当前系统没有报告可用 bit-perfect USB 格式，未保存 USB 无混音设置。");return;}if(player!=null)player.configureOutput(engine,route);else getSharedPreferences("playback",0).edit().putInt("engine",engine).putInt("route",engine==OutputMode.USB_PERFECT?OutputMode.USB:route).apply();refreshPlaying();if(tab==3)refresh();}
  void openLyrics(){if(player==null||player.current==null)return;if(immersive!=null&&immersive.isShowing())return;immersive=new ImmersiveLyrics(this);immersive.show();}
  @Override public void onBackPressed(){if(tab!=0)switchTab(0);else super.onBackPressed();}
 }
