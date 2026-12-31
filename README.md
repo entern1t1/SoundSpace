@@ -3,8 +3,24 @@
 曲间是一款为 Sony Xperia XZ1 等老款 Android 手机和小屏设备制作的轻量音乐播放器。以 XZ1 的 16:9 屏幕和日常性能为重点适配目标，界面与页间保持一致，注重低占用和离线体验。使用自己的音频文件，不需要在线曲库账号。
 
 - Android 8.0 及以上
-- [下载 1.0.17 APK](https://github.com/entern1t1/SoundSpace/releases/tag/v1.0.17)
+- [下载 1.0.18 APK](https://github.com/entern1t1/SoundSpace/releases/tag/v1.0.18)
 - 本地文件、文件夹与 HTTPS WebDAV
+
+## 播放页音源格式（1.0.18）
+
+歌手／专辑下显示真实音源编码，可靠时附采样率和源位深。正在播放的本地文件、完整缓存或流式播放已取得的文件头优先；不确定的格式明确标注「文件后缀」，不额外联网。音源信息不代表蓝牙编码、输出模式或 USB 无混音状态。
+
+| FLAC 与封面取色 | WAV PCM | MP3 |
+| --- | --- | --- |
+| <img src="docs/v118-format-flac.png" width="220" alt="FLAC 44.1 kHz 24 bit" /> | <img src="docs/v118-format-wav.png" width="220" alt="WAV PCM 48 kHz 24 bit" /> | <img src="docs/v118-format-mp3.png" width="220" alt="MP3 44.1 kHz，仅可靠信息" /> |
+
+| 小屏浅色 | 横屏 |
+| --- | --- |
+| <img src="docs/v118-format-small.png" width="220" alt="320dp小屏125%字体" /> | <img src="docs/v118-format-landscape.png" width="440" alt="横屏并列封面和控制区" /> |
+
+以上截图为 Android 11 模拟器的合成静音音频，实体 XZ1 尚未实测。
+
+
 
 ## 实际播放路由诊断（1.0.17）
 
