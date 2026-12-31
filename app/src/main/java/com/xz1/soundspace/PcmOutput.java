@@ -33,7 +33,8 @@ final class PcmOutput implements AutoCloseable{
  private long playedUnsafe(){long head=Integer.toUnsignedLong(track.getPlaybackHeadPosition());return Math.min(sent,(head-headZero)&0xffffffffL);}
  int position(){synchronized(lock){if(closed)return (int)Math.min(Integer.MAX_VALUE,base*1000L/wav.rate);return (int)Math.min(Integer.MAX_VALUE,(base+playedUnsafe())*1000L/wav.rate);}}
  int duration(){return (int)Math.min(Integer.MAX_VALUE,wav.duration());}
- AudioDeviceInfo routed(){synchronized(lock){return closed?null:track.getRoutedDevice();}}
+ OutputMode.DeviceQuery routedDevices(){synchronized(lock){return closed?OutputMode.notPlaying():OutputMode.actual(track);}}
+ boolean prefer(AudioDeviceInfo d){synchronized(lock){return !closed&&d!=null&&track.setPreferredDevice(d);}}
  String description(){return (perfect?"USB 无混音请求":"AudioTrack PCM")+" · "+wav.rate+"Hz / "+wav.bits+"bit";}
  boolean mixerConfigured(){return perfect&&Build.VERSION.SDK_INT>=34&&OutputMode.Usb34.configured(audio,requested,attr,format);}
  void play(){synchronized(lock){if(closed)return;track.play();playing=true;finished=false;lock.notifyAll();}}

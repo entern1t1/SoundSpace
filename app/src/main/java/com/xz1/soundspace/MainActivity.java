@@ -150,7 +150,7 @@ public class MainActivity extends AppCompatActivity{
  void updatePlayerTint(Song s){boolean enable=getSharedPreferences("playback",0).getBoolean("coverTint",true);File f=store.picture(s);String key=s.id+":"+f.lastModified()+":"+f.length()+":"+enable+":"+dark;if(key.equals(tintRead))return;tintRead=key;applyPlayerTint(null);if(!enable||!f.isFile())return;final boolean night=dark;covers.execute(()->{Bitmap b=null;try{BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;BitmapFactory.decodeFile(f.getPath(),o);o.inSampleSize=1;while(Math.max(o.outWidth,o.outHeight)/o.inSampleSize>64)o.inSampleSize*=2;o.inJustDecodeBounds=false;b=BitmapFactory.decodeFile(f.getPath(),o);if(b==null)return;int[] px=new int[b.getWidth()*b.getHeight()];b.getPixels(px,0,b.getWidth(),0,0,b.getWidth(),b.getHeight());CoverColors.Palette p=CoverColors.palette(CoverColors.extract(px),night);runOnUiThread(()->{if(!closing&&now!=null&&key.equals(tintRead))applyPlayerTint(p);});}catch(Exception ignored){}finally{if(b!=null)b.recycle();}});}
  void outputDialog(){
   if(audioDialog!=null&&audioDialog.isShowing())audioDialog.dismiss();
-  final android.media.AudioManager am=(android.media.AudioManager)getSystemService(AUDIO_SERVICE);
+  final android.media.AudioManager am=player!=null&&player.audio!=null?player.audio:OutputMode.manager(this);
   final ScrollView sc=new ScrollView(this);LinearLayout v=vertical();v.setPadding(dp(20),dp(6),dp(20),dp(8));sc.addView(v);
   TextView current=bold("",14,ink);outputStatusView=current;v.addView(current);
   TextView capabilityView=label("",13,muted);capabilityView.setPadding(0,dp(7),0,dp(7));v.addView(capabilityView);
@@ -162,12 +162,13 @@ public class MainActivity extends AppCompatActivity{
    if(closing||audioDialog==null||!audioDialog.isShowing()||outputStatusView!=current)return;
    android.content.SharedPreferences prefs=getSharedPreferences("playback",0);
    int engine=OutputMode.engine(prefs.getInt("engine",0)),route=OutputMode.route(prefs.getInt("route",0));
-   OutputMode.Snapshot shot=OutputMode.snapshot(this,am);
+   OutputMode.Snapshot shot=OutputMode.snapshot(this,am,observedOutput());
    updateOutputStatusView();
    capabilityView.setText(shot.capability());
    StringBuilder b=new StringBuilder("Android ").append(Build.VERSION.RELEASE).append("（API ").append(Build.VERSION.SDK_INT).append("）");
-   b.append("\n\n当前系统登记的音频输出：");
-   if(shot.lines.isEmpty())b.append("\n· 未报告设备");else for(String line:shot.lines)b.append("\n· ").append(line);
+   b.append("\n\n系统登记的音频输出：\n").append(shot.registered.lines());
+   b.append("\n\n系统预计媒体路由（非播放结果）：\n").append(shot.anticipated.lines());
+   b.append("\n\n当前实际播放路由：\n").append(shot.actual.lines());
    b.append("\n\nUSB 总线：").append(!shot.hostRead?"不可查询":shot.rawAudio?"已发现数字音频接口":"未发现数字音频接口");
    String hint=shot.hint();if(!hint.isEmpty())b.append("\n").append(hint);
    if(!UsbRoutePolicy.explicitMediaPlayerRoute(Build.VERSION.SDK_INT))b.append("\nAndroid 8/8.1 的系统播放器无法由软件指定设备，请选「跟随系统」正常播放。");
@@ -189,15 +190,16 @@ public class MainActivity extends AppCompatActivity{
   try{if(am!=null){am.registerAudioDeviceCallback(cb,h);registered[0]=true;}}catch(Exception ignored){}
   try{IntentFilter f=new IntentFilter(android.hardware.usb.UsbManager.ACTION_USB_DEVICE_DETACHED);f.addAction(android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED);if(Build.VERSION.SDK_INT>=33)registerReceiver(usbEvents,f,Context.RECEIVER_NOT_EXPORTED);else registerReceiver(usbEvents,f);registered[1]=true;}catch(Exception ignored){}
  }
+ OutputMode.DeviceQuery observedOutput(){return player==null?OutputMode.notPlaying():player.activeRouteQuery();}
  void updateOutputStatusView(){if(outputStatusView!=null){String value=player==null?"尚未播放（实际路由需播放时确认）":player.playing?"播放输出："+player.outputStatus():"未播放 · 当前设置："+player.outputStatus();if(!value.contentEquals(outputStatusView.getText()))outputStatusView.setText(value);}}
  boolean localWavCandidate(){return player!=null&&player.current!=null&&player.current.name.toLowerCase(Locale.ROOT).endsWith(".wav")&&store.local(player.current);}
  void chooseOutputEngine(android.media.AudioManager am){
   android.content.SharedPreferences prefs=getSharedPreferences("playback",0);int engine=OutputMode.engine(prefs.getInt("engine",0)),route=OutputMode.route(prefs.getInt("route",0));
-  OutputMode.Snapshot shot=OutputMode.snapshot(this,am);
+  OutputMode.Snapshot shot=OutputMode.snapshot(this,am,observedOutput());
   String[] choices=OutputMode.ENGINES.clone();if(!UsbRoutePolicy.exclusiveAllowed(shot.state()))choices[OutputMode.USB_PERFECT]+=" · 当前不可用";
   new MaterialAlertDialogBuilder(this).setTitle("输出引擎").setSingleChoiceItems(choices,engine,(d,x)->{
    d.dismiss();
-   if(x==OutputMode.USB_PERFECT){String reason=UsbRoutePolicy.exclusiveBlock(OutputMode.snapshot(this,am).state(),player!=null&&player.current!=null,localWavCandidate());if(!reason.isEmpty()){message(reason);return;}}
+   if(x==OutputMode.USB_PERFECT){String reason=OutputMode.snapshot(this,am,observedOutput()).exclusiveBlock(player!=null&&player.current!=null,localWavCandidate());if(!reason.isEmpty()){message(reason);return;}}
    // Only follow Android routing automatically when the user explicitly selects the system engine on an old SDK.
    if(x==OutputMode.SYSTEM&&!UsbRoutePolicy.explicitMediaPlayerRoute(Build.VERSION.SDK_INT)&&route!=OutputMode.AUTO){message("Android 8/8.1 系统播放器无法指定设备，已为本次选择使用「跟随系统」。");changeOutput(x,OutputMode.AUTO);return;}
    changeOutput(x,route);
@@ -206,15 +208,15 @@ public class MainActivity extends AppCompatActivity{
  void chooseOutputRoute(android.media.AudioManager am){
   android.content.SharedPreferences prefs=getSharedPreferences("playback",0);int engine=OutputMode.engine(prefs.getInt("engine",0)),route=OutputMode.route(prefs.getInt("route",0));
   if(engine==OutputMode.USB_PERFECT){message("USB 无混音模式固定使用 USB 数字音频设备；请先切换输出引擎。");return;}
-  String[] choices=OutputMode.ROUTES.clone();for(int r=1;r<choices.length;r++)if(OutputMode.device(am,r)==null)choices[r]+=" · 未识别";
+  OutputMode.Snapshot shot=OutputMode.snapshot(this,am,observedOutput());String[] choices=OutputMode.ROUTES.clone();for(int r=1;r<choices.length;r++)choices[r]+=" · "+RouteEvidencePolicy.sourceLabel(OutputMode.candidate(shot.registered,shot.actual,shot.anticipated,r).source);
   new MaterialAlertDialogBuilder(this).setTitle("输出设备").setSingleChoiceItems(choices,route,(d,x)->{
    d.dismiss();
-   if(x!=OutputMode.AUTO&&OutputMode.device(am,x)==null){message(x==OutputMode.USB?OutputMode.snapshot(this,am).capability()+"。耳机若能在其他播放器出声，请先选跟随系统。":"系统未识别该输出设备，请连接并刷新。");return;}
+   if(x!=OutputMode.AUTO&&OutputMode.candidate(am,observedOutput(),x).device==null){message(x==OutputMode.USB?OutputMode.snapshot(this,am,observedOutput()).capability()+"。耳机若已经出声，请继续跟随系统。":"尚无系统登记、预计或当前播放的设备证据，请连接并刷新。");return;}
    if(x!=OutputMode.AUTO&&engine==OutputMode.SYSTEM&&!UsbRoutePolicy.explicitMediaPlayerRoute(Build.VERSION.SDK_INT)){message("Android 8/8.1 系统播放器不支持指定设备，请选择跟随系统。");return;}
    changeOutput(engine,x);
   }).setNegativeButton("取消",null).show();
  }
- void changeOutput(int engine,int route){if(engine==OutputMode.USB_PERFECT&&OutputMode.perfectDevice((android.media.AudioManager)getSystemService(AUDIO_SERVICE))==null){message("当前系统没有报告可用 bit-perfect USB 格式，未保存 USB 无混音设置。");return;}if(player!=null)player.configureOutput(engine,route);else getSharedPreferences("playback",0).edit().putInt("engine",engine).putInt("route",engine==OutputMode.USB_PERFECT?OutputMode.USB:route).apply();refreshPlaying();if(tab==3)refresh();}
+ void changeOutput(int engine,int route){if(engine==OutputMode.USB_PERFECT&&OutputMode.perfectDevice(player!=null&&player.audio!=null?player.audio:OutputMode.manager(this))==null){message("当前系统没有报告可用 bit-perfect USB 格式，未保存 USB 无混音设置。");return;}if(player!=null)player.configureOutput(engine,route);else getSharedPreferences("playback",0).edit().putInt("engine",engine).putInt("route",engine==OutputMode.USB_PERFECT?OutputMode.USB:route).apply();refreshPlaying();if(tab==3)refresh();}
  void openLyrics(){if(player==null||player.current==null)return;if(immersive!=null&&immersive.isShowing())return;immersive=new ImmersiveLyrics(this);immersive.show();}
  @Override public void onBackPressed(){if(tab!=0)switchTab(0);else super.onBackPressed();}
 }

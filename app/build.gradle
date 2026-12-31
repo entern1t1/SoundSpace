@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
  namespace 'com.xz1.soundspace'
  compileSdk 35
- defaultConfig { applicationId 'com.xz1.soundspace'; minSdk 26; targetSdk 34; versionCode 17; versionName '1.0.16' }
+ defaultConfig { applicationId 'com.xz1.soundspace'; minSdk 26; targetSdk 34; versionCode 18; versionName '1.0.17' }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 dependencies {

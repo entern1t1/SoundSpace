@@ -3,8 +3,16 @@
 曲间是一款为 Sony Xperia XZ1 等老款 Android 手机和小屏设备制作的轻量音乐播放器。以 XZ1 的 16:9 屏幕和日常性能为重点适配目标，界面与页间保持一致，注重低占用和离线体验。使用自己的音频文件，不需要在线曲库账号。
 
 - Android 8.0 及以上
-- [下载 1.0.16 APK](https://github.com/entern1t1/SoundSpace/releases/tag/v1.0.16)
+- [下载 1.0.17 APK](https://github.com/entern1t1/SoundSpace/releases/tag/v1.0.17)
 - 本地文件、文件夹与 HTTPS WebDAV
+
+## 实际播放路由诊断（1.0.17）
+
+若原道泪等 USB-C 耳机已正常出声，但定制 ROM 的 Android 音频设备名单返回空，请继续使用「普通系统输出（跟随系统）」。新版把系统登记的设备、Android 13+ 预计媒体路由、当前实际播放路由、USB 总线发现情况分开显示。播放时点进度条下方的输出状态，或进入设置 → 音频输出，向下滚动查看；暂停时不显示过期的实际路由。普通 USB 输出正常并不代表支持 USB 无混音。
+
+| 播放时的输出面板 | 详细路由证据 | 暂停时不误报 |
+| --- | --- | --- |
+| <img src="docs/v117-playing-diagnostic.png" width="220" alt="实际正在播放" /> | <img src="docs/v117-evidence-details.png" width="220" alt="分别显示登记、预计、实际路由" /> | <img src="docs/v117-paused-detail.png" width="220" alt="未播放不确认实际路由" /> |
 
 ## USB 输出识别与诊断（1.0.16）
 
