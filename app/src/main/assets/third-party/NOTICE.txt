@@ -1,0 +1,1 @@
+libusb 1.0.29, dynamically linked, LGPL-2.1-or-later. Full corresponding upstream source: https://github.com/libusb/libusb/tree/v1.0.29

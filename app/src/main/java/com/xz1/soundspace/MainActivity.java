@@ -189,12 +189,12 @@ public class MainActivity extends AppCompatActivity{
    b.append("\n\nUSB 总线：").append(!shot.hostRead?"不可查询":shot.rawAudio?"已发现数字音频接口":"未发现数字音频接口");
    String hint=shot.hint();if(!hint.isEmpty())b.append("\n").append(hint);
    if(!UsbRoutePolicy.explicitMediaPlayerRoute(Build.VERSION.SDK_INT))b.append("\nAndroid 8/8.1 的系统播放器无法由软件指定设备，请选「跟随系统」正常播放。");
-   b.append("\n\nUSB 无混音仅限 Android 14+、ROM/DAC 支持及原参数匹配的完整本地整数 PCM WAV；FLAC、MP3 和云端流式播放走普通输出。");
+   b.append("\n\n系统 USB 无混音仍受 ROM 限制。独立 USB 直连试验面向原道泪 Tears DSP；需授权和完整下载；仅在真实等时传输后显示已确认。系统音量键不能控制直连输出。");
    deviceInfo.setText(b.toString());
-   engineChoice.setText("输出引擎 · "+OutputMode.engineName(engine));routeChoice.setText("输出设备 · "+OutputMode.routeName(engine==OutputMode.USB_PERFECT?OutputMode.USB:route));
+   engineChoice.setText("输出引擎 · "+OutputMode.engineName(engine));routeChoice.setText("输出设备 · "+OutputMode.routeName((engine==OutputMode.USB_PERFECT||engine==OutputMode.USB_DIRECT)?OutputMode.USB:route));
   };
   v.addView(action("普通系统输出（跟随系统）",()->{if(audioDialog!=null)audioDialog.dismiss();changeOutput(OutputMode.SYSTEM,OutputMode.AUTO);}));
-  v.addView(action("刷新设备",refresh));v.addView(deviceInfo);
+  v.addView(action("USB 直连音量",()->{if(audioDialog!=null)audioDialog.dismiss();usbDirectVolume();}));v.addView(action("刷新设备",refresh));v.addView(deviceInfo);
   final androidx.appcompat.app.AlertDialog dlg=new MaterialAlertDialogBuilder(this).setTitle("音频输出").setView(sc).setNegativeButton("关闭",null).create();audioDialog=dlg;
   final android.media.AudioDeviceCallback cb=new android.media.AudioDeviceCallback(){
    @Override public void onAudioDevicesAdded(android.media.AudioDeviceInfo[] added){refresh.run();}
@@ -214,8 +214,10 @@ public class MainActivity extends AppCompatActivity{
   android.content.SharedPreferences prefs=getSharedPreferences("playback",0);int engine=OutputMode.engine(prefs.getInt("engine",0)),route=OutputMode.route(prefs.getInt("route",0));
   OutputMode.Snapshot shot=OutputMode.snapshot(this,am,observedOutput());
   String[] choices=OutputMode.ENGINES.clone();if(!UsbRoutePolicy.exclusiveAllowed(shot.state()))choices[OutputMode.USB_PERFECT]+=" · 当前不可用";
+  if(UsbDirectDevice.device(this)==null)choices[OutputMode.USB_DIRECT]+=" · 未检测到原道泪";
   new MaterialAlertDialogBuilder(this).setTitle("输出引擎").setSingleChoiceItems(choices,engine,(d,x)->{
    d.dismiss();
+   if(x==OutputMode.USB_DIRECT){new MaterialAlertDialogBuilder(this).setTitle("USB 独立直连（实验）").setMessage("首版面向原道泪 Tears DSP，仅完整下载歌曲。直连不经过 Android 混音器，系统音量键可能失效，默认软件衰减 -30 dB。请先调低耳机音量；失败时暂停，不自动转扬声器。要启用吗？").setNegativeButton("取消",null).setPositiveButton("授权并启用",(dd,ww)->UsbDirectDevice.request(this,()->changeOutput(OutputMode.USB_DIRECT,OutputMode.USB),this::message)).show();return;}
    if(x==OutputMode.USB_PERFECT){String reason=OutputMode.snapshot(this,am,observedOutput()).exclusiveBlock(player!=null&&player.current!=null,localWavCandidate());if(!reason.isEmpty()){message(reason);return;}}
    // Only follow Android routing automatically when the user explicitly selects the system engine on an old SDK.
    if(x==OutputMode.SYSTEM&&!UsbRoutePolicy.explicitMediaPlayerRoute(Build.VERSION.SDK_INT)&&route!=OutputMode.AUTO){message("Android 8/8.1 系统播放器无法指定设备，已为本次选择使用「跟随系统」。");changeOutput(x,OutputMode.AUTO);return;}
@@ -224,7 +226,7 @@ public class MainActivity extends AppCompatActivity{
  }
  void chooseOutputRoute(android.media.AudioManager am){
   android.content.SharedPreferences prefs=getSharedPreferences("playback",0);int engine=OutputMode.engine(prefs.getInt("engine",0)),route=OutputMode.route(prefs.getInt("route",0));
-  if(engine==OutputMode.USB_PERFECT){message("USB 无混音模式固定使用 USB 数字音频设备；请先切换输出引擎。");return;}
+  if(engine==OutputMode.USB_PERFECT||engine==OutputMode.USB_DIRECT){message("USB 直连/无混音固定使用 USB 数字音频设备；请先切换输出引擎。");return;}
   OutputMode.Snapshot shot=OutputMode.snapshot(this,am,observedOutput());String[] choices=OutputMode.ROUTES.clone();for(int r=1;r<choices.length;r++)choices[r]+=" · "+RouteEvidencePolicy.sourceLabel(OutputMode.candidate(shot.registered,shot.actual,shot.anticipated,r).source);
   new MaterialAlertDialogBuilder(this).setTitle("输出设备").setSingleChoiceItems(choices,route,(d,x)->{
    d.dismiss();
@@ -233,7 +235,8 @@ public class MainActivity extends AppCompatActivity{
    changeOutput(engine,x);
   }).setNegativeButton("取消",null).show();
  }
- void changeOutput(int engine,int route){if(engine==OutputMode.USB_PERFECT&&OutputMode.perfectDevice(player!=null&&player.audio!=null?player.audio:OutputMode.manager(this))==null){message("当前系统没有报告可用 bit-perfect USB 格式，未保存 USB 无混音设置。");return;}if(player!=null)player.configureOutput(engine,route);else getSharedPreferences("playback",0).edit().putInt("engine",engine).putInt("route",engine==OutputMode.USB_PERFECT?OutputMode.USB:route).apply();refreshPlaying();if(tab==3)refresh();}
+ void changeOutput(int engine,int route){if(engine==OutputMode.USB_PERFECT&&OutputMode.perfectDevice(player!=null&&player.audio!=null?player.audio:OutputMode.manager(this))==null){message("当前系统没有报告可用 bit-perfect USB 格式，未保存 USB 无混音设置。");return;}if(player!=null)player.configureOutput(engine,route);else getSharedPreferences("playback",0).edit().putInt("engine",engine).putInt("route",(engine==OutputMode.USB_PERFECT||engine==OutputMode.USB_DIRECT)?OutputMode.USB:route).apply();refreshPlaying();if(tab==3)refresh();}
+ void usbDirectVolume(){int saved=getSharedPreferences("playback",0).getInt("usbDirectDb",-30);String[] labels={"-60 dB（极低）","-40 dB","-30 dB（默认安全起点）","-20 dB","-12 dB","-6 dB","0 dB（无软件衰减）"};int[] values={-60,-40,-30,-20,-12,-6,0};int index=2;for(int i=0;i<values.length;i++)if(values[i]==saved)index=i;new MaterialAlertDialogBuilder(this).setTitle("USB 直连音量 · 非系统音量").setSingleChoiceItems(labels,index,(d,x)->{d.dismiss();int db=values[x];Runnable save=()->{getSharedPreferences("playback",0).edit().putInt("usbDirectDb",db).apply();if(player!=null&&player.direct!=null)player.direct.setDb(db);};if(db==0)new MaterialAlertDialogBuilder(this).setTitle("确认原样输出") .setMessage("0 dB 将取消软件数字衰减，耳机可能突然变响。原道泪硬件音量由其自身处理，系统音量键可能无效。请先取下耳机并确认硬件音量足够低。") .setNegativeButton("取消",null).setPositiveButton("确认",(dd,ww)->save.run()).show();else save.run();}).setNegativeButton("取消",null).show();}
  void openLyrics(){if(player==null||player.current==null)return;if(immersive!=null&&immersive.isShowing())return;immersive=new ImmersiveLyrics(this);immersive.show();}
  @Override public void onBackPressed(){if(tab!=0)switchTab(0);else super.onBackPressed();}
 }

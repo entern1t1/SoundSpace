@@ -5,9 +5,9 @@ import android.media.*;
 import android.os.*;
 import java.util.*;
 final class OutputMode{
- static final int SYSTEM=0,PCM=1,USB_PERFECT=2;
+ static final int SYSTEM=0,PCM=1,USB_PERFECT=2,USB_DIRECT=3;
  static final int AUTO=0,USB=1,WIRED=2,BLUETOOTH=3,SPEAKER=4;
- static final String[] ENGINES={"系统播放器","AudioTrack PCM","USB 无混音（实验）"};
+ static final String[] ENGINES={"系统播放器","AudioTrack PCM","USB 无混音（系统实验）","USB 直连（原道泪实验）"};
  static final String[] ROUTES={"跟随系统","USB DAC","有线耳机","蓝牙媒体","手机扬声器"};
  static int engine(int n){return n<0||n>=ENGINES.length?SYSTEM:n;}static int route(int n){return n<0||n>=ROUTES.length?AUTO:n;}
  static String engineName(int n){return ENGINES[engine(n)];}static String routeName(int n){return ROUTES[route(n)];}
