@@ -19,7 +19,7 @@ guards={
  'route loss pauses without silent output fallback': 'pause();error="指定输出设备已断开，已暂停"' in s and 'OutputMode.actualMatches(actual,activeRoute' in s,
  'public media expected route API guarded': 'Build.VERSION.SDK_INT<33' in o and 'getAudioDevicesForAttributes(mediaAttributes())' in o,
  'public API36 actual list and API28/24 fallback': 'Build.VERSION.SDK_INT>=36' in o and 'AudioRouting.class.getMethod("getRoutedDevices")' in o and 'player.getRoutedDevice()' in o,
- 'actual queried only during playback': 'if(!playing)return OutputMode.notPlaying();' in s,
+ 'actual queried only during playback': 'if(!playing||direct!=null)return OutputMode.notPlaying();' in s,
  'query empty and abnormal distinct': 'RouteEvidencePolicy.FAILED' in o and 'RouteEvidencePolicy.EMPTY' in o and 'errorType(e)' in o,
  'diagnostic reports all three evidence sources': all(x in m for x in ('shot.registered.lines()','shot.anticipated.lines()','shot.actual.lines()')),
  'no unsupported exclusive from raw/actual-only': 'perfectDevice(AudioManager a)' in o and 'for(AudioDeviceInfo d:publicCandidates(a))' in o,

@@ -12,7 +12,7 @@ guards=[
  'return new ArrayList<>(cacheAdapter.songs)' in s,
  'player.setSequential();play(queue,s)' in s,
  'void setSequential(){shuffle=false;repeatMode=QueueLogic.ORDER;persistMode();}' in q,
- 'queue=new ArrayList<>(songs)' in q,
+ 'queue=store.logicalQueue(songs)' in q,
  'if(filter!=5){TextView sorter=' in s,
  'List<Song> listSongs(PlaylistBook.ListItem p)' in s
 ]
